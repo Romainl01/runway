@@ -7,6 +7,7 @@ build/
 # Private project memory and design explorations (kept locally, not published)
 runway.md
 design.md
+design-spec.md
 CLAUDE.md
 /tools
 /site

@@ -6,23 +6,23 @@
 
 **Your Claude plan usage, always in the menu bar.**
 
-See how much of your 5-hour session and weekly limit is left, at a glance, and get a heads-up before you hit the wall.
+How much of your 5-hour session and weekly limit is left, at a glance,<br>
+a heads-up before you hit the wall, and what is eating your Mac's memory.
 
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000?logo=apple&logoColor=white)](#requirements)
-[![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)](Package.swift)
 [![Latest release](https://img.shields.io/github/v/release/Romainl01/runway?color=000)](https://github.com/Romainl01/runway/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-000)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img src="docs/images/hero-light.png" width="760" alt="Runway's menu bar popover: session at 18%, weekly limit at 73%, per-model weekly limit, reset times and a pace projection">
+  <img src="docs/images/hero-light.png" width="760" alt="Runway's menu bar popover: session at 18%, weekly limit at 73%, a per-model weekly limit, usage credits, reset times and a pace projection">
 </picture>
 
 </div>
 
 ## Install
 
-[Download Runway.dmg](https://github.com/Romainl01/runway/releases/latest/download/Runway.dmg) (signed and notarized), open it and drag Runway to Applications. Updates then arrive on their own.
+**[Download Runway.dmg](https://github.com/Romainl01/runway/releases/latest/download/Runway.dmg)**, open it and drag Runway to Applications. The app is signed and notarized by Apple, and updates itself.
 
 Or from the terminal:
 
@@ -30,101 +30,110 @@ Or from the terminal:
 curl -fsSL https://raw.githubusercontent.com/Romainl01/runway/main/install.sh | bash
 ```
 
-This downloads the latest release, puts `Runway.app` in `/Applications` (or `~/Applications`) and starts it. Runway checks for updates by itself (Sparkle), and Settings has a Check for Updates button.
+The script downloads the latest release, checks that Apple notarized it, installs it in `/Applications` (or `~/Applications`) and starts it.
 
-## Features
+### Requirements
 
-- **Live usage in the menu bar**: a mini gauge and a number. Pick the 5-hour session, the weekly limit, both, or just the icon.
-- **Every limit in one popover**: session, weekly, per-model weekly limits (e.g. Opus) and extra usage credits, with reset times and countdowns.
-- **Pace projection**: "At this pace: ~41% at reset", or a warning when you are on track to hit 100% before the reset.
-- **Threshold notifications** at 50, 80 and 95% (configurable, per limit), plus an optional "session refilled" notice. Each threshold fires once per window.
-- **Calm by design**: monochrome, colour only when something needs your attention (amber from 80%, red from 95%). Follows light and dark mode.
-- **English and French**, following your Mac's language.
-- **Zero setup**: if Claude Code is logged in on your Mac, Runway just works. Personal, Team and Enterprise accounts are detected, and switching accounts in Claude Code is picked up on the next refresh.
-
-## Requirements
-
-- macOS 26 or later.
+- macOS 26 or later, Apple silicon or Intel.
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and logged in with a Claude subscription (Pro, Max, Team or Enterprise).
 
-## How it works
+There is nothing to set up: if Claude Code works on your Mac, so does Runway.
 
-Claude Code keeps its OAuth token in your login keychain. Runway reads it with `/usr/bin/security` (the tool Claude Code itself uses, so there is no keychain prompt), then asks Anthropic's usage endpoint for your current limits.
+## Plan
 
-- **Your token stays with you.** It is only ever sent to `api.anthropic.com`, never stored, logged or displayed, and Runway never refreshes it. If it expires, open Claude Code and Runway picks up on its own.
-- **Gentle on the API.** Runway refreshes every 3 to 5 minutes, when you open the popover, and when your Mac wakes up. Every request goes through a single gate: at least 60 s between calls, at most 20 calls an hour, and a server `Retry-After` is honored in full. The last values are cached, so a relaunch shows them instantly without calling again.
-- **No account, no analytics, no third-party server.** Your account email and type come from Claude Code's local config (`~/.claude.json`).
+- **Live usage in the menu bar**: a mini gauge and a number. Pick the session, the weekly limit, both, or just the icon.
+- **Every limit in one place**: 5-hour session, weekly limit, per-model weekly limits and usage credits, with reset times and countdowns.
+- **Pace projection**: "At this pace: ~34% at reset", or a warning when you are on track to run out before the reset.
+- **Notifications** at 50, 80 and 95% of the session and the weekly limit (configurable), once per window, and an optional notice when the session refills.
+- **Calm by default**: monochrome until something needs your attention, amber from 80%, red from 95%.
+- Personal, Team and Enterprise accounts. Switching accounts in Claude Code is picked up on the next refresh.
 
-## Usage
+## Memory
 
-| | |
+<img align="right" width="300" src="docs/images/memory-light.png#gh-light-mode-only" alt="Runway's Memory tab: RAM and swap gauges, then simulators, local servers, Claude Code conversations and apps, sorted by memory">
+<img align="right" width="300" src="docs/images/memory-dark.png#gh-dark-mode-only" alt="Runway's Memory tab: RAM and swap gauges, then simulators, local servers, Claude Code conversations and apps, sorted by memory">
+
+The second tab shows what is using your RAM, grouped the way you think about it:
+
+- **Simulators**, with the app open in each.
+- **Local servers** (`next dev`, `expo start`, `vite`…), by project and port.
+- **Claude Code conversations**, by title.
+- **Apps**, with their helper processes counted in.
+
+The menu bar adds the memory in use, coloured by macOS memory pressure rather than by a raw percentage: full RAM is fine as long as the system is not compressing or swapping.
+
+An amber dot marks what is probably safe to stop: a simulator idle for 30 minutes or with no app open, a dev server whose terminal is gone, a duplicate server, or a conversation with no message for 2 hours.
+
+Hover a row and click **Stop**, then confirm. Runway quits apps the normal way, so they can ask to save, and asks again before forcing one; it stops servers and conversations with `SIGTERM` and shuts simulators down with `simctl`. It re-checks the process before signalling, so it never hits a process that reused the same id, and it never touches system processes or other users' processes.
+
+<br clear="right">
+
+## Privacy
+
+Claude Code keeps its OAuth token in your login keychain. Runway reads it with `/usr/bin/security` (the tool Claude Code itself uses, so macOS does not prompt), then asks Anthropic's usage endpoint for your limits.
+
+- **The token goes to `api.anthropic.com` and nowhere else.** It is never stored, logged or displayed, and Runway never refreshes it: if it expires, opening Claude Code fixes it.
+- **No account, no analytics, no server of ours.** The only other network call is the update check against this repository's releases.
+- **Gentle on the API.** Runway refreshes every 4 to 5 minutes, when you open it and when your Mac wakes up. Every request goes through a single gate: at least 60 s apart, at most 20 an hour, and a `Retry-After` from the server is honoured in full. The last values are cached, so a relaunch shows them without calling again.
+- The Memory tab reads the process table locally. Nothing about your processes leaves your Mac.
+
+## Troubleshooting
+
+| You see | What to do |
 |---|---|
-| **Menu bar** | Click the gauge to open the popover. |
-| **Refresh** | The ↻ button. If a call was made less than a minute ago, the refresh is queued, not dropped. |
-| **Settings** | The ⚙ button: what the menu bar shows, notification thresholds, session refill notice, launch at login. |
-| **Quit** | `⌘Q` in the popover. |
+| **Claude Code not detected** | Install Claude Code and run `claude` once to log in. |
+| **Claude Code connection expired** | Open Claude Code. Runway picks up the new token by itself. |
+| **Call limit reached · back at 16:21** | Anthropic is rate-limiting usage reads for your account. Runway waits until that time; retrying earlier would only extend the limit. |
+| **The numbers look stale** | Click ↻ in the popover. If the last call was under a minute ago, the refresh is queued, not dropped. |
 
-### Troubleshooting
+## Uninstall
 
-- **"Claude Code not detected"**: install Claude Code and run `claude` once to log in.
-- **"Claude Code connection expired"**: open Claude Code; Runway resumes by itself.
-- **"Call limit reached · back at 16:21"**: Anthropic is rate-limiting usage reads for your account. Runway waits until the time shown and does not retry earlier, since that would only extend the limit.
-
-### Uninstall
-
-Quit Runway, then:
+Quit Runway (⏻ in the popover), then:
 
 ```sh
 rm -rf /Applications/Runway.app ~/Applications/Runway.app
-defaults delete com.rocapine.runway
+defaults delete com.romainlagrange.runway
 ```
 
 ## Build from source
 
-Requires Xcode 26 (Swift 6.2).
+Requires Xcode 26.
 
 ```sh
 git clone https://github.com/Romainl01/runway.git && cd runway
 swift test                  # core logic tests
-./scripts/build-app.sh      # builds and signs build/Runway.app
+./scripts/build-app.sh      # builds build/Runway.app, ad-hoc signed
 open build/Runway.app
 ```
 
-The app is ad-hoc signed unless you set `RUNWAY_SIGN_IDENTITY` to one of your codesigning identities.
+`Sources/RunwayCore` holds everything testable and has no UI: the API client, keychain access, call gate, polling, pace projection, notifications and the memory scanner. `Sources/Runway` is the SwiftUI menu bar app; `Theme.swift` holds every design token. The copy lives in `Resources/Localizable.xcstrings` (English and French).
 
 <details>
-<summary><b>QA mode: fixtures, scenarios and themes, without touching the network</b></summary>
+<summary><b>QA mode: fixtures and scenarios, without touching the network</b></summary>
 
 ```sh
 APP=build/Runway.app/Contents/MacOS/Runway
 RUNWAY_FIXTURE=Tests/Fixtures/usage-sample.json RUNWAY_NOW=2026-11-26T13:47:00Z $APP --preview-window
 ```
 
-- `--preview-window`: shows the popover content in a regular window.
-- `RUNWAY_FIXTURE=<json>`: replaces the network call and the keychain with a fixture.
-- `RUNWAY_NOW=<ISO 8601>`: shifts the clock so the fixture's reset times stay in the future.
-- `RUNWAY_THEME=system|light|dark|glass`: starting theme.
-- `RUNWAY_SCENARIO=<id>`: shows a scenario at launch (`calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`).
-- `RUNWAY_SCENARIO=mem-<id>`: same for the Memory tab (`mem-medium`, `mem-calm`, `mem-critical`, `mem-hover`, `mem-confirm`, `mem-stopping`, `mem-stopped`, `mem-busy`, `mem-loading`, `mem-overflow`).
-- `RUNWAY_SCENARIO=checkingUpdates`: holds Check for Updates in its loading state (with `RUNWAY_SCREEN=settings`).
-- `RUNWAY_TAB=plan|memory`: opens on that tab.
-- `RUNWAY_LIVE_MEMORY=1` (with a fixture): this Mac's real processes in the Memory tab, with a Stop that never signals anything.
-- `RUNWAY_SCREEN=settings`: opens on the settings screen.
-- `RUNWAY_OPEN_MENU=1`: opens the real menu bar panel after launch.
-- `RUNWAY_DUMP_MENUBAR=<dir>`: exports sample menu bar labels as PNG.
-- `RUNWAY_SNAPSHOT=<png>` (with `--preview-window`): writes the preview window's content as a PNG, then quits. No screen recording permission needed.
-- `RUNWAY_DEBUG=1`: logs HTTP statuses to stderr (never the token).
-- Append `-AppleLanguages '(fr)'` to see the French UI.
+| | |
+|---|---|
+| `--preview-window` | Shows the popover in a regular window. |
+| `RUNWAY_FIXTURE=<json>` | Serves a JSON file instead of the keychain and the API. |
+| `RUNWAY_NOW=<ISO 8601>` | Shifts the clock so the fixture's reset times stay in the future. |
+| `RUNWAY_THEME=system\|light\|dark\|glass` | Starting theme. |
+| `RUNWAY_SCENARIO=<id>` | Plan states: `calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`. |
+| `RUNWAY_SCENARIO=mem-<id>` | Memory states: `medium`, `calm`, `critical`, `hover`, `confirm`, `stopping`, `stopped`, `busy`, `loading`, `overflow`. |
+| `RUNWAY_TAB=plan\|memory` | Opens on that tab. |
+| `RUNWAY_SCREEN=settings` | Opens on the settings screen. |
+| `RUNWAY_LIVE_MEMORY=1` | With a fixture: this Mac's real processes, with a Stop that never signals anything. |
+| `RUNWAY_SNAPSHOT=<png>` | With `--preview-window`: writes the window as a PNG, then quits. |
+| `RUNWAY_DUMP_MENUBAR=<dir>` | Exports sample menu bar labels as PNG. |
+| `RUNWAY_DEBUG=1` | Logs HTTP statuses to stderr, never the token. |
 
-Right-click the popover header for the same themes and scenarios at runtime. A scenario is drawn over the live data; "Back to live data" or the refresh button leaves it.
+Append `-AppleLanguages '(fr)'` for the French UI. Right-clicking the popover header offers the same themes and scenarios at runtime; a scenario is drawn over the live data and the refresh button leaves it.
 
 </details>
-
-### Project layout
-
-- `Sources/RunwayCore`: everything testable, no UI (API client, keychain, call gate, polling, pace projection, notifications, formatting).
-- `Sources/Runway`: the SwiftUI menu bar app (`Theme.swift` holds every design token).
-- `Resources/Localizable.xcstrings`: English and French copy.
 
 ## Disclaimer
 
