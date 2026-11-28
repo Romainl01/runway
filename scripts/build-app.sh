@@ -29,7 +29,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
     <key>CFBundleExecutable</key><string>Runway</string>
-    <key>CFBundleIdentifier</key><string>com.rocapine.runway</string>
+    <key>CFBundleIdentifier</key><string>com.romainlagrange.runway</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Runway</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -43,6 +43,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>SUFeedURL</key><string>https://github.com/Romainl01/runway/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key><string>zueBxSsaUNfu8rKInRG2ttOYmmn3DiylQsOxGFbbMWE=</string>
     <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
     <key>NSHumanReadableCopyright</key><string>© 2026 Romain Lagrange</string>
 </dict>
 </plist>

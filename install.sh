@@ -3,33 +3,47 @@
 #   curl -fsSL https://raw.githubusercontent.com/Romainl01/runway/main/install.sh | bash
 set -euo pipefail
 
-REPO="Romainl01/runway"
-URL="https://github.com/$REPO/releases/latest/download/Runway.zip"
+# Everything runs from main, called on the last line: a download cut short runs nothing.
+main() {
+    local url="https://github.com/Romainl01/runway/releases/latest/download/Runway.zip"
+
+    [[ "$(uname -s)" == "Darwin" ]] || fail "macOS only."
+    local version major
+    version="$(sw_vers -productVersion)"
+    major="${version%%.*}"
+    (( major >= 26 )) || fail "needs macOS 26 or later (this Mac runs $version)."
+
+    # /Applications when writable, else ~/Applications (no sudo).
+    local dest="/Applications"
+    [[ -w "$dest" ]] || dest="$HOME/Applications"
+    mkdir -p "$dest"
+
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+
+    echo "Downloading Runway…"
+    curl -fsSL "$url" -o "$tmp/Runway.zip" || fail "download failed ($url)."
+    ditto -x -k "$tmp/Runway.zip" "$tmp" || fail "the download is not a valid archive."
+    local app="$tmp/Runway.app"
+    [[ -d "$app" ]] || fail "the archive has no Runway.app."
+
+    # Same check as Gatekeeper on a downloaded app: intact signature, notarized by Apple.
+    codesign --verify --deep --strict "$app" 2>/dev/null || fail "the app's signature is invalid; nothing was installed."
+    spctl --assess --type execute "$app" 2>/dev/null || fail "macOS does not accept this app; nothing was installed."
+
+    # Quit a running copy (and only Runway), then replace it.
+    pkill -f "/Runway.app/Contents/MacOS/Runway" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -f "/Runway.app/Contents/MacOS/Runway" >/dev/null || break
+        sleep 0.5
+    done
+    rm -rf "$dest/Runway.app"
+    ditto "$app" "$dest/Runway.app"
+
+    open "$dest/Runway.app"
+    echo "Runway is installed in $dest and running in your menu bar."
+}
 
 fail() { printf 'Runway: %s\n' "$1" >&2; exit 1; }
 
-[[ "$(uname -s)" == "Darwin" ]] || fail "macOS only."
-major="$(sw_vers -productVersion | cut -d. -f1)"
-(( major >= 26 )) || fail "needs macOS 26 or later (this Mac runs $(sw_vers -productVersion))."
-
-# /Applications when writable, else ~/Applications (no sudo).
-DEST="/Applications"
-[[ -w "$DEST" ]] || DEST="$HOME/Applications"
-mkdir -p "$DEST"
-
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-
-echo "Downloading Runway…"
-curl -fsSL "$URL" -o "$tmp/Runway.zip" || fail "download failed ($URL)."
-ditto -x -k "$tmp/Runway.zip" "$tmp"
-[[ -d "$tmp/Runway.app" ]] || fail "the archive has no Runway.app."
-
-# Quit a running copy, then replace it.
-pkill -x Runway 2>/dev/null || true
-rm -rf "$DEST/Runway.app"
-ditto "$tmp/Runway.app" "$DEST/Runway.app"
-xattr -dr com.apple.quarantine "$DEST/Runway.app" 2>/dev/null || true
-
-open "$DEST/Runway.app"
-echo "Runway is installed in $DEST and running in your menu bar."
+main "$@"
