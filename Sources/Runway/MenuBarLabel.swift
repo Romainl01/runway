@@ -142,6 +142,7 @@ enum MenuBarImage {
             ("icon", 18, nil, .normal, nil),
             ("unavailable", nil, "–", .normal, nil),
             ("mem-normal", 14, "14%", .normal, normal),
+            ("mem-18", 18, "18%", .normal, normal),
             ("mem-medium", 14, "14%", .normal, medium),
             ("mem-critical", 14, "14%", .normal, critical),
             ("mem-usage-warning-pressure-normal", 84, "84%", .warning, normal),

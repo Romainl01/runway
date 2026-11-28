@@ -785,6 +785,22 @@
         }
       }
     },
+    "Force %@ to quit?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force %@ to quit?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forcer %@ à quitter ?"
+          }
+        }
+      }
+    },
     "Force stop": {
       "localizations": {
         "en": {
@@ -1873,6 +1889,22 @@
         }
       }
     },
+    "Unsaved changes will be lost.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes will be lost."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications non enregistrées seront perdues."
+          }
+        }
+      }
+    },
     "Unsaved work may be lost.": {
       "localizations": {
         "en": {
@@ -2221,6 +2253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "session %@"
+          }
+        }
+      }
+    },
+    "still open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "still open"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toujours ouverte"
           }
         }
       }

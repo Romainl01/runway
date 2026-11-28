@@ -5,20 +5,21 @@ public struct RunwayFormat: Sendable {
     public var timeZone: TimeZone
     public var locale: Locale
 
-    public init(timeZone: TimeZone = .current, locale: Locale = .runway) {
+    public init(timeZone: TimeZone = .autoupdatingCurrent, locale: Locale = .runway) {
         self.timeZone = timeZone
         self.locale = locale
     }
 
-    /// "18%" in English, "18 %" (non-breaking space) in French.
+    /// "18%" in English, "18 %" (non-breaking space) in French. Rounded down, like the colours and the
+    /// notifications: 79.6 reads 79 %, not an 80 % that is not amber yet; 99.5 is not shown as the cap.
     public func percent(_ value: Double) -> String {
-        let n = Int(value.rounded())
+        let n = Int(value.rounded(.down))
         return tr("\(n)%")
     }
 
     /// "18%" (mono values in the popover and the menu bar)
     public func compactPercent(_ value: Double) -> String {
-        "\(Int(value.rounded()))%"
+        "\(Int(value.rounded(.down)))%"
     }
 
     /// "17:10"

@@ -260,7 +260,13 @@ public final class UsageStore {
             }
             if error.isThrottling { schedule.recordThrottle() }
             live.state = .offline(OfflineReason(error, retryAt: gate.retryAt(account: account, now: now())))
-            let next = schedule.consecutiveThrottles > 0 ? schedule.nextInterval(now: now()) : PollSchedule.fastInterval
+            let next: TimeInterval = if schedule.consecutiveThrottles > 0 {
+                schedule.nextInterval(now: now())
+            } else if case .network = error {
+                CallGate.minGap  // back online soon after a wake or a Wi-Fi switch
+            } else {
+                PollSchedule.fastInterval
+            }
             return max(next, gate.delay(account: account, now: now()))
         }
     }

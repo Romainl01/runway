@@ -30,8 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var previewWindow: NSWindow?
 
     override init() {
-        Preferences.registerDefaults()
         let env = ProcessInfo.processInfo.environment
+        if env["RUNWAY_FIXTURE"] == nil { Preferences.migrateLegacyDomain() }
+        Preferences.registerDefaults()
 
         // QA: RUNWAY_FIXTURE=<json> replaces the network call (and the keychain read);
         // RUNWAY_NOW=<ISO 8601> shifts the clock so the fixture's resets_at stay in the future.

@@ -28,6 +28,8 @@ struct PopoverView: View {
     @AppStorage(PrefKey.tab) private var tabRaw = PopoverTab.plan.rawValue
     @State private var forcedTab = PopoverTab.fromEnvironment
     @State private var isOpen = false
+    /// The panel's own window: an ⓘ bubble or Sparkle's window becoming key is not the panel opening.
+    @State private var window: NSWindow?
 
     private var tab: Binding<PopoverTab> {
         Binding(get: { forcedTab ?? PopoverTab(rawValue: tabRaw) ?? .plan },
@@ -51,12 +53,15 @@ struct PopoverView: View {
         .onChange(of: tabRaw) { syncVisibility() }
         .onChange(of: forcedTab) { syncVisibility() }
         .onChange(of: showingSettings) { syncVisibility() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+        .background(WindowReader { window = $0 })
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard note.object as? NSWindow === window else { return }
             isOpen = true
             syncVisibility()
             store.refresh(.popoverOpened)
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
+            guard note.object as? NSWindow === window else { return }
             isOpen = false
             syncVisibility()
         }
@@ -65,6 +70,24 @@ struct PopoverView: View {
     /// The RAM store scans fast only while its tab is on screen.
     private func syncVisibility() {
         ram.isVisible = isOpen && !showingSettings && tab.wrappedValue == .memory
+    }
+}
+
+/// Reports the window a view is in, once it is in one.
+private struct WindowReader: NSViewRepresentable {
+    let onChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView { Reader(onChange: onChange) }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class Reader: NSView {
+        let onChange: (NSWindow?) -> Void
+        init(onChange: @escaping (NSWindow?) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { nil }
+        override func viewDidMoveToWindow() { onChange(window) }
     }
 }
 
@@ -161,6 +184,7 @@ struct UsageView: View {
                 Spacer(minLength: 8)
                 HStack(spacing: 2) {
                     IconButton(systemImage: "arrow.clockwise", help: tr("Refresh"), spinning: store.isRefreshing) {
+                        ram.resumeLive()
                         store.refresh(.manual)
                     }
                     // gearshape draws smaller than arrow.clockwise at the same point size: 12.5 pt matches them.
@@ -285,7 +309,7 @@ struct UsageView: View {
         var projection: PaceProjection?
         if let resetsAt = snapshot.session?.resetsAt, resetsAt > now {
             meta = tr("Resets \(format.clock(resetsAt)) · \(format.countdown(to: resetsAt, now: now))")
-            if !muted { projection = Pace.project(percent: percent, resetsAt: resetsAt, now: now) }
+            if !muted { projection = Pace.project(percent: percent, resetsAt: resetsAt, now: snapshot.fetchedAt) }
         }
         return GaugeRow(label: tr("Session"), value: format.compactPercent(percent), percent: percent, meta: meta,
                         muted: muted) {

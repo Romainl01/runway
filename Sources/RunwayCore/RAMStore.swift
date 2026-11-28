@@ -33,6 +33,8 @@ public final class RAMStore {
     private var simulated: MemoryPresentation?
     /// Rows stopped a moment ago, kept on screen with "Stopped · 2.1 GB freed" after the scan drops them.
     private var ghosts: [String: (item: MemoryItem, until: Date)] = [:]
+    /// When a stop gave up. An app that was only waiting on a save dialog gets its Stop back after a while.
+    private var gaveUpAt: [String: Date] = [:]
 
     public var snapshot: MemorySnapshot? { (simulated ?? live).snapshot }
     public private(set) var toast: StopToast?
@@ -47,6 +49,7 @@ public final class RAMStore {
     public static let backgroundInterval: TimeInterval = 30
     public static let ghostDuration: TimeInterval = 4
     public static let toastDuration: TimeInterval = 3
+    public static let notRespondingDuration: TimeInterval = 30
 
     @ObservationIgnored private let scanner: any MemoryScanning
     @ObservationIgnored private let stopper: any MemoryStopping
@@ -84,15 +87,17 @@ public final class RAMStore {
         let snap = await scanner.scan(now: now())
         live.snapshot = snap
         let ids = Set(snap.groups.flatMap { $0.items.map(\.id) })
+        let t = now()
         // A stop that is done or gave up leaves with its row; a ghost leaves after its delay.
         live.stopStates = live.stopStates.filter { id, state in
             switch state {
             case .stopping: true
             case .stopped: ghosts[id] != nil
-            case .notResponding: ids.contains(id)
+            case .notResponding:
+                ids.contains(id) && t.timeIntervalSince(gaveUpAt[id] ?? t) < Self.notRespondingDuration
             }
         }
-        let t = now()
+        gaveUpAt = gaveUpAt.filter { live.stopStates[$0.key] == .notResponding }
         ghosts = ghosts.filter { $0.value.until > t }
     }
 
@@ -141,6 +146,7 @@ public final class RAMStore {
                 showToast(StopToast(name: item.name, freedBytes: item.bytes))
             case .notResponding:
                 live.stopStates[item.id] = .notResponding
+                gaveUpAt[item.id] = now()
             }
             await scanOnce()
         }

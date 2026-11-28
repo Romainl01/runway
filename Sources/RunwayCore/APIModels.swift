@@ -171,11 +171,11 @@ extension KeyedDecodingContainer {
         return items.compactMap(\.value)
     }
 
-    /// Accepts numbers or numeric strings.
+    /// Accepts numbers or numeric strings. "nan", "inf" and absurd magnitudes are dropped: they would
+    /// trap in `Int(_:)` and, once cached, crash every launch.
     func lenientDouble(_ key: Key) -> Double? {
-        if let d = lenient(Double.self, key) { return d }
-        if let s = lenient(String.self, key) { return Double(s) }
-        return nil
+        let value = lenient(Double.self, key) ?? lenient(String.self, key).flatMap(Double.init)
+        return value.flatMap { $0.isFinite && abs($0) < 1e9 ? $0 : nil }
     }
 }
 

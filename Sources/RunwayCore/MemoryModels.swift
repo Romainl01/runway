@@ -110,7 +110,6 @@ public struct MemorySnapshot: Equatable, Sendable {
     }
 
     public var usedFraction: Double { totalBytes == 0 ? 0 : Double(usedBytes) / Double(totalBytes) }
-    public var hasSuggestions: Bool { groups.contains { $0.items.contains { $0.reason != nil } } }
 }
 
 /// Where a Stop is at, per item. Lives in the store, not in the snapshot, so a rescan keeps it.

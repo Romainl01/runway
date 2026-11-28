@@ -297,6 +297,8 @@ private struct MemoryRow: View {
     var onForceStop: () -> Void
 
     @State private var hovering = false
+    /// "Force stop" on an app asks first: the app may be waiting on a save dialog, not hung.
+    @State private var confirmingForce = false
     private let format = RunwayFormat()
 
     private var isDone: Bool {
@@ -329,7 +331,16 @@ private struct MemoryRow: View {
             .frame(height: 16)
             detailLine
                 .frame(minHeight: 14)
-            if isConfirming { confirmation }
+            if isConfirming {
+                confirmation(title: busy ? tr("Claude is answering") : tr("Stop \(item.name)?"),
+                             consequence: consequence, action: busy ? "Stop anyway" : "Stop",
+                             onCancel: onCancel, onConfirm: onConfirm)
+            } else if confirmingForce && isNotResponding {
+                confirmation(title: tr("Force \(item.name) to quit?"),
+                             consequence: Text("Unsaved changes will be lost."), action: "Force stop",
+                             onCancel: { confirmingForce = false },
+                             onConfirm: { confirmingForce = false; onForceStop() })
+            }
         }
         .padding(Theme.rowInset)
         .background(highlighted ? Theme.surface : Theme.clear, in: .rect(cornerRadius: Theme.rowRadius))
@@ -338,8 +349,10 @@ private struct MemoryRow: View {
                 Button("Stop", action: onAskStop)
                     .buttonStyle(SmallButtonStyle(destructive: true))
                     .padding(.trailing, Theme.rowInset.trailing)
-            } else if isNotResponding {
-                Button("Force stop", action: onForceStop)
+            } else if isNotResponding && !confirmingForce {
+                Button("Force stop") {
+                    if case .app = item.target { confirmingForce = true } else { onForceStop() }
+                }
                     .buttonStyle(SmallButtonStyle(destructive: true))
                     .padding(.trailing, Theme.rowInset.trailing)
             }
@@ -347,6 +360,7 @@ private struct MemoryRow: View {
         .padding(.horizontal, -Theme.rowInset.leading)
         .contentShape(.rect)
         .onHover { hovering = $0 }
+        .onChange(of: state) { confirmingForce = false }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(item.name)
         .accessibilityAction(named: Text("Stop"), onAskStop)
@@ -408,7 +422,12 @@ private struct MemoryRow: View {
         }
         var parts: [Text] = lead.isEmpty ? [] : [Self.join(lead, " ")]
         if isNotResponding {
-            parts.append(Text("not responding").foregroundStyle(Theme.red))
+            // An app that did not quit is usually showing a dialog, not hung.
+            if case .app = item.target {
+                parts.append(Text("still open").foregroundStyle(Theme.red))
+            } else {
+                parts.append(Text("not responding").foregroundStyle(Theme.red))
+            }
         } else if let reason = item.reason {
             parts.append(Text(verbatim: format.reason(reason, now: now)).foregroundStyle(Theme.secondary))
         }
@@ -417,7 +436,8 @@ private struct MemoryRow: View {
 
     private static func join(_ parts: [Text], _ separator: String) -> Text {
         guard var result = parts.first else { return Text(verbatim: "") }
-        for part in parts.dropFirst() { result = Text("\(result)\(Text(verbatim: separator))\(part)") }
+        let sep = Text(verbatim: separator).foregroundStyle(Theme.tertiary)
+        for part in parts.dropFirst() { result = Text("\(result)\(sep)\(part)") }
         return result
     }
 
@@ -425,9 +445,10 @@ private struct MemoryRow: View {
 
     private var busy: Bool { item.isBusy && item.group == .claude }
 
-    private var confirmation: some View {
+    private func confirmation(title: String, consequence: some View, action: LocalizedStringKey,
+                              onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(busy ? tr("Claude is answering") : tr("Stop \(item.name)?"))
+            Text(title)
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
@@ -438,7 +459,7 @@ private struct MemoryRow: View {
             HStack(spacing: 6) {
                 Spacer(minLength: 0)
                 Button("Cancel", action: onCancel).buttonStyle(SmallButtonStyle())
-                Button(busy ? "Stop anyway" : "Stop", action: onConfirm).buttonStyle(SmallButtonStyle(destructive: true))
+                Button(action, action: onConfirm).buttonStyle(SmallButtonStyle(destructive: true))
             }
             .padding(.top, 4)
         }

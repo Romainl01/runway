@@ -1,7 +1,7 @@
 import Foundation
 
-/// Claude Code OAuth credentials. Only the access token is used; the refresh token is
-/// never read into memory (it is single-use and belongs to Claude Code).
+/// Claude Code OAuth credentials. Only the access token is kept; the refresh token is single-use and
+/// belongs to Claude Code, so it is dropped with the parsed keychain item.
 public struct ClaudeCredentials: Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible {
     public var accessToken: String
     public var expiresAt: Date?
@@ -105,6 +105,8 @@ public struct KeychainCredentialsProvider: CredentialsProvider {
         } catch {
             throw CredentialsError.unreadable(status: -1)
         }
+        // A locked keychain can leave `security` waiting: give up after 10 s (status 15, unreadable).
+        DispatchQueue.global().asyncAfter(deadline: .now() + 10) { if process.isRunning { process.terminate() } }
         let data = stdout.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
 

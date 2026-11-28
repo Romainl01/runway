@@ -28,6 +28,17 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
 enum Preferences {
     static let defaultThresholds = NotifierSettings.encodeThresholds(NotifierSettings.defaultThresholds)
 
+    /// Up to 0.2.x Runway ran as `com.rocapine.runway`. Its settings, call gate and notification ledger
+    /// move over once, before the defaults are registered (they would hide the old values).
+    static func migrateLegacyDomain(_ d: UserDefaults = .standard) {
+        let legacy = "com.rocapine.runway"
+        guard Bundle.main.bundleIdentifier != legacy, let old = d.persistentDomain(forName: legacy) else { return }
+        for (key, value) in old where key.hasPrefix("runway.") && d.object(forKey: key) == nil {
+            d.set(value, forKey: key)
+        }
+        d.removePersistentDomain(forName: legacy)
+    }
+
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             PrefKey.sessionThresholds: defaultThresholds,
@@ -53,6 +64,8 @@ enum LaunchAtLogin {
     static func set(_ enabled: Bool) -> Bool {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            // Turned off in Login Items before: macOS wants the user to allow it there.
+            if enabled && SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
             return true
         } catch {
             runwayLog.error("launch at login: \(error.localizedDescription, privacy: .public)")
@@ -63,13 +76,21 @@ enum LaunchAtLogin {
 
 /// Delivers through UNUserNotificationCenter. Requires a bundle: no-op when run as a bare binary.
 @MainActor
-final class UserNotificationSink: NotificationSink {
+final class UserNotificationSink: NSObject, NotificationSink, UNUserNotificationCenterDelegate {
     private var center: UNUserNotificationCenter? {
         Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
     }
 
     func requestAuthorization() {
+        center?.delegate = self
         center?.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    /// A threshold is often crossed by the poll that opening the panel triggers, while Runway is the
+    /// active app: without this, macOS drops the banner and the ledger still counts it as sent.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
     }
 
     func deliver(_ notification: RunwayNotification) {

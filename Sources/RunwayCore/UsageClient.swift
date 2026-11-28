@@ -23,7 +23,7 @@ public protocol UsageFetching: Sendable {
     func fetchUsage(accessToken: String) async throws -> UsageResponse
 }
 
-public let runwayLog = Logger(subsystem: "com.rocapine.runway", category: "usage")
+public let runwayLog = Logger(subsystem: "com.romainlagrange.runway", category: "usage")
 
 /// Prints to stderr when RUNWAY_DEBUG is set. Never pass secrets to it.
 public func debugLog(_ message: @autoclosure () -> String) {
@@ -42,6 +42,9 @@ public struct HTTPUsageClient: UsageFetching {
         } else {
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForRequest = 20
+            // Right after a wake Wi-Fi is not back yet: wait for it instead of failing as "offline".
+            config.waitsForConnectivity = true
+            config.timeoutIntervalForResource = 30
             config.requestCachePolicy = .reloadIgnoringLocalCacheData
             self.session = URLSession(configuration: config)
         }

@@ -1,12 +1,12 @@
 import Foundation
 
-/// Adaptive interval: 3 min while usage moved in the last 10 min, 5 min otherwise; exponential
+/// Adaptive interval: 4 min while usage moved in the last 10 min, 5 min otherwise; exponential
 /// backoff on 429 / 5xx, capped at 15 min. The server's Retry-After and the call budget are the
 /// `CallGate`'s job: the loop never sleeps less than the gate asks.
 public struct PollSchedule: Sendable, Equatable {
-    /// 3 min: a 5 h session moves about 1 % a minute at most, and 20 calls an hour is all the
-    /// `CallGate` allows; popover opens and clicks need some of it.
-    public static let fastInterval: TimeInterval = 180
+    /// 4 min: a 5 h session moves about 1 % a minute at most. That is 15 calls an hour out of the
+    /// 20 the `CallGate` allows, so a click or a popover open is answered within its 60 s gap.
+    public static let fastInterval: TimeInterval = 240
     public static let slowInterval: TimeInterval = 300
     public static let activityWindow: TimeInterval = 600
     public static let maxBackoff: TimeInterval = 900

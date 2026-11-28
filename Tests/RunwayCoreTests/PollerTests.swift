@@ -41,8 +41,8 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
         var s = PollSchedule()
         #expect(s.nextInterval(now: t0) == 300)
         s.recordSuccess(changed: true, now: t0)
-        #expect(s.nextInterval(now: t0.addingTimeInterval(60)) == 180)
-        #expect(s.nextInterval(now: t0.addingTimeInterval(599)) == 180)
+        #expect(s.nextInterval(now: t0.addingTimeInterval(60)) == 240)
+        #expect(s.nextInterval(now: t0.addingTimeInterval(599)) == 240)
         #expect(s.nextInterval(now: t0.addingTimeInterval(601)) == 300)
         s.recordSuccess(changed: false, now: t0.addingTimeInterval(700))
         #expect(s.nextInterval(now: t0.addingTimeInterval(700)) == 300)
@@ -55,7 +55,7 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
             s.recordThrottle()
             intervals.append(s.nextInterval(now: t0))
         }
-        #expect(intervals == [180, 360, 720, 900, 900, 900])
+        #expect(intervals == [240, 480, 900, 900, 900, 900])
         s.recordSuccess(changed: false, now: t0)
         #expect(s.nextInterval(now: t0) == 300)
     }
@@ -89,9 +89,9 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
         #expect(store.plan == "Max 5x")
         #expect(store.snapshot?.session?.percent == 10)
         clock.advance(300)
-        #expect(await store.pollOnce() == 180) // moved
-        clock.advance(180)
-        #expect(await store.pollOnce() == 180) // still within 10 min of the last change
+        #expect(await store.pollOnce() == 240) // moved
+        clock.advance(240)
+        #expect(await store.pollOnce() == 240) // still within 10 min of the last change
         clock.advance(600)
         #expect(await store.pollOnce() == 300)
     }
@@ -141,7 +141,7 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
         let (store, _) = makeStore([.success(response(session: 33)), .failure(.network("down"))], clock: clock)
         await store.pollOnce()
         clock.advance(300)
-        #expect(await store.pollOnce() == PollSchedule.fastInterval)
+        #expect(await store.pollOnce() == CallGate.minGap) // back online soon: retried after the gap
         #expect(store.state == .offline(.network))
         #expect(store.snapshot?.session?.percent == 33)
     }
@@ -275,13 +275,13 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
         let clock = Clock(iso("2026-11-26T12:00:00Z"))
         let (store, _) = makeStore([.failure(.rateLimited(retryAfter: nil)), .failure(.server(status: 503)),
                                     .failure(.server(status: 502)), .success(response(session: 5))], clock: clock)
-        #expect(await store.pollOnce() == 180)
+        #expect(await store.pollOnce() == 240)
         #expect(store.state == .offline(.rateLimited(until: nil)))
-        clock.advance(180)
-        #expect(await store.pollOnce() == 360)
-        clock.advance(360)
-        #expect(await store.pollOnce() == 720)
-        clock.advance(720)
+        clock.advance(240)
+        #expect(await store.pollOnce() == 480)
+        clock.advance(480)
+        #expect(await store.pollOnce() == 900)
+        clock.advance(900)
         #expect(await store.pollOnce() == 300)
         #expect(store.state == .ok)
     }

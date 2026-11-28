@@ -152,6 +152,26 @@ struct MemoryScannerTests {
         #expect(servers.allSatisfy { $0.name == "web" && $0.context == "next dev" })
     }
 
+    @Test func sameMCPServerInTwoConversationsIsNotADuplicate() throws {
+        let home = try tempHome()
+        let proj = home + "/code/web"
+        try FileManager.default.createDirectory(atPath: proj, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: home + "/.claude/sessions", withIntermediateDirectories: true)
+        var s = FakeSource()
+        s.rows = [row(100, 5, "claude"), row(200, 5, "claude"), row(5, 1, "zsh"),
+                  row(10, 100, "node", start: 100), row(20, 200, "node", start: 200)]
+        s.cwds = [10: proj, 20: proj]
+        for (claude, server) in [(100, 10), (200, 20)] as [(Int32, Int32)] {
+            let j = #"{"pid":\#(claude),"sessionId":"s\#(claude)","cwd":"\#(proj)","kind":"interactive","status":"idle"}"#
+            try j.write(toFile: home + "/.claude/sessions/\(claude).json", atomically: true, encoding: .utf8)
+            s.argv[server] = [proj + "/node_modules/mcp-server/bin/mcp-server.js"]
+            s.ports[server] = [4000 + Int(server)]
+        }
+        let servers = items(scanner(s, home: home).groups(now: Date()), .servers)
+        #expect(servers.count == 2)
+        #expect(servers.allSatisfy { $0.reason == nil })
+    }
+
     @Test func readableCommands() {
         typealias S = SystemMemoryScanner
         #expect(S.readableCommand([["/p/node_modules/vite/bin/vite.js"]]) == "vite")
@@ -207,7 +227,7 @@ struct MemoryScannerTests {
         let home = try tempHome()
         try FileManager.default.createDirectory(atPath: home + "/.claude/sessions", withIntermediateDirectories: true)
         for (pid, name) in [(300, #","name":"banned-06""#), (301, "")] {
-            let j = #"{"pid":\#(pid),"sessionId":"s\#(pid)","cwd":"/a/b","kind":"interactive","status":"busy"\#(name)}"#
+            let j = #"{"pid":\#(pid),"sessionId":"s\#(pid)","cwd":"/a/b","kind":"interactive","status":"busy","startedAt":\#(Date().timeIntervalSince1970 * 1000)\#(name)}"#
             try j.write(toFile: home + "/.claude/sessions/\(pid).json", atomically: true, encoding: .utf8)
         }
         var s = FakeSource()

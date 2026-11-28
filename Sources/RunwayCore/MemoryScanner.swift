@@ -211,7 +211,7 @@ public final class SystemMemoryScanner: MemoryScanning, @unchecked Sendable {
         }
 
         var items: [MemoryItem] = []
-        var meta: [(id: String, project: String, command: String?, start: UInt64)] = []
+        var meta: [(id: String, project: String, command: String?, start: UInt64, ownedByClaude: Bool)] = []
         for (rootPid, owners) in roots.sorted(by: { $0.key < $1.key }) {
             guard !ctx.assigned.contains(rootPid), let root = ctx.byPid[rootPid] else { continue }
             let tree = ctx.subtree(rootPid)
@@ -226,11 +226,12 @@ public final class SystemMemoryScanner: MemoryScanning, @unchecked Sendable {
                 id: id, group: .servers, name: projectName, context: command, ports: ports,
                 bytes: tree.reduce(0) { $0 + $1.footprint }, reason: root.ppid == 1 ? .orphan : nil,
                 target: .process(pid: root.pid, startTime: root.startTime)))
-            meta.append((id, projectName, command, root.startTime))
+            meta.append((id, projectName, command, root.startTime, Self.descends(root.pid, from: sessionPids, ctx)))
         }
 
-        // The older of two servers running the same command for the same project.
-        let byKey = Dictionary(grouping: meta.filter { $0.command != nil }, by: { "\($0.project)\u{0}\($0.command!)" })
+        // The older of two servers running the same command for the same project. Two conversations
+        // each running the same MCP server is not a duplicate: each needs its own.
+        let byKey = Dictionary(grouping: meta.filter { $0.command != nil && !$0.ownedByClaude }, by: { "\($0.project)\u{0}\($0.command!)" })
         for (_, same) in byKey where same.count > 1 {
             let newest = same.max { $0.start < $1.start }!
             for m in same where m.id != newest.id {
@@ -238,6 +239,16 @@ public final class SystemMemoryScanner: MemoryScanning, @unchecked Sendable {
             }
         }
         return items
+    }
+
+    private static func descends(_ pid: Int32, from ancestors: Set<Int32>, _ ctx: Context) -> Bool {
+        var seen: Set<Int32> = []
+        var p = ctx.byPid[pid]?.ppid
+        while let current = p, current > 1, seen.insert(current).inserted {
+            if ancestors.contains(current) { return true }
+            p = ctx.byPid[current]?.ppid
+        }
+        return false
     }
 
     /// Nearest directory with a package.json (below $HOME), else the cwd itself.
@@ -349,9 +360,10 @@ public final class SystemMemoryScanner: MemoryScanning, @unchecked Sendable {
     private func claudeItems(_ ctx: Context, now: Date) -> [MemoryItem] {
         var items: [MemoryItem] = []
         for s in readSessions().sorted(by: { $0.pid < $1.pid }) {
-            // A reused pid started long after the session file was written is not that session.
-            guard let root = ctx.byPid[s.pid], !ctx.assigned.contains(s.pid),
-                  s.startedAt.map({ Double(root.startTime) / 1e6 <= $0.timeIntervalSince1970 + 300 }) ?? true else { continue }
+            // A reused pid started long after the session file was written is not that session; a file
+            // without a start date cannot prove it is, so it is left out.
+            guard let root = ctx.byPid[s.pid], !ctx.assigned.contains(s.pid), let startedAt = s.startedAt,
+                  Double(root.startTime) / 1e6 <= startedAt.timeIntervalSince1970 + 300 else { continue }
             let tree = ctx.subtree(s.pid)
             ctx.claim(tree)
             var reason: MemoryReason?

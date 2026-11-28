@@ -7,7 +7,6 @@ import Darwin
 public struct ProcessStopper: MemoryStopping {
     public static let grace: TimeInterval = 3
     public static let simulatorGrace: TimeInterval = 10
-    private static let shells: Set<String> = ["zsh", "bash", "sh", "fish", "login", "-zsh", "-bash"]
 
     public init() {}
 
@@ -28,24 +27,34 @@ public struct ProcessStopper: MemoryStopping {
         let src = LibprocSource()
         guard pid > 1, pid != getpid(), let root = src.row(pid: pid), root.startTime == start else { return .gone }
         let sig = force ? SIGKILL : SIGTERM
-        let me = getpid(), myGroup = getpgrp()
-
-        let leaderIsShell = src.row(pid: root.pgid).map { Self.shells.contains($0.name.lowercased()) } ?? false
-        if root.pgid > 1, root.pgid != myGroup, root.pgid != me, !leaderIsShell {
+        let me = getpid()
+        let rows = src.processes()
+        let tree = Self.tree(of: pid, in: rows)
+        if Self.ownsGroup(root, tree: tree, rows: rows, myGroup: getpgrp()) {
             killpg(root.pgid, sig)
         } else {
-            // Shared group (a terminal's): the root first, then everything below it.
-            let rows = src.processes()
-            let children = Dictionary(grouping: rows, by: \.ppid)
-            var targets: [Int32] = [], stack = [pid], seen: Set<Int32> = []
-            while let p = stack.popLast() {
-                guard seen.insert(p).inserted else { continue }
-                targets.append(p)
-                stack += (children[p] ?? []).map(\.pid)
-            }
-            for p in targets where p > 1 && p != me { kill(p, sig) }
+            for p in tree where p > 1 && p != me { kill(p, sig) }
         }
         return await waitUntil(Self.grace) { !Self.isAlive(src, pid, start) } ? .stopped : .notResponding
+    }
+
+    /// The whole group can be signalled only when it is this tree and nothing else. A group shared with
+    /// a shell, an IDE or a Claude Code session (an MCP server it spawned) gets the tree, pid by pid.
+    static func ownsGroup(_ root: ProcessRow, tree: Set<Int32>, rows: [ProcessRow], myGroup: Int32) -> Bool {
+        guard root.pgid > 1, root.pgid != myGroup else { return false }
+        let group = rows.filter { $0.pgid == root.pgid }
+        return !group.isEmpty && group.allSatisfy { tree.contains($0.pid) }
+    }
+
+    /// `pid` and every process below it.
+    static func tree(of pid: Int32, in rows: [ProcessRow]) -> Set<Int32> {
+        let children = Dictionary(grouping: rows, by: \.ppid)
+        var tree: Set<Int32> = [], stack = [pid]
+        while let p = stack.popLast() {
+            guard tree.insert(p).inserted else { continue }
+            stack += (children[p] ?? []).map(\.pid)
+        }
+        return tree
     }
 
     private static func isAlive(_ src: LibprocSource, _ pid: Int32, _ start: UInt64) -> Bool {
@@ -78,11 +87,13 @@ public struct ProcessStopper: MemoryStopping {
     private func quitApp(_ pid: Int32, _ start: UInt64, force: Bool) async -> StopOutcome {
         let src = LibprocSource()
         guard pid > 1, pid != getpid(), let row = src.row(pid: pid), row.startTime == start else { return .gone }
-        let asked = await MainActor.run { () -> Bool in
-            guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
+        let asked = await MainActor.run { () -> Bool? in
+            guard let app = NSRunningApplication(processIdentifier: pid) else { return nil }
             return force ? app.forceTerminate() : app.terminate()
         }
-        if !asked && !Self.isAlive(src, pid, start) { return .stopped }
+        // A background agent inside an .app has no NSRunningApplication: a signal does it.
+        if asked == nil { kill(pid, force ? SIGKILL : SIGTERM) }
+        if asked == false && !Self.isAlive(src, pid, start) { return .stopped }
         return await waitUntil(Self.grace) { !Self.isAlive(src, pid, start) } ? .stopped : .notResponding
     }
 

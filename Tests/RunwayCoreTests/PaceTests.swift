@@ -82,4 +82,11 @@ import Testing
         #expect(format.reason(.noMessage(since: now.addingTimeInterval(-3 * 86400)), now: now) == "no message for 3 d")
         #expect(format.reason(.orphan, now: now) == "orphan")
     }
+
+    /// The number never claims a threshold the colour and the notifications have not reached.
+    @Test func percentsRoundDown() {
+        #expect(format.compactPercent(79.6) == "79%")
+        #expect(format.compactPercent(99.5) == "99%")
+        #expect(format.compactPercent(18) == "18%")
+    }
 }

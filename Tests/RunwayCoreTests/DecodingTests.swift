@@ -86,6 +86,19 @@ func iso(_ s: String) -> Date { ISODate.parse(s)! }
         #expect(snap.credits?.isCapReached == false)
     }
 
+    @Test func nonFiniteAndHugeNumbersAreDropped() throws {
+        let json = #"""
+        {
+          "limits": [{"kind": "session", "percent": "nan"}, {"kind": "weekly_all", "percent": 1e300}],
+          "extra_usage": {"is_enabled": true, "used_credits": "inf", "monthly_limit": 100, "decimal_places": "-inf"}
+        }
+        """#
+        let snap = UsageSnapshot(response: try HTTPUsageClient.decode(Data(json.utf8)), fetchedAt: Date())
+        #expect(snap.session?.percent ?? 0 == 0)
+        #expect(snap.weekly?.percent ?? 0 == 0)
+        _ = RunwayFormat().percent(snap.session?.percent ?? 0)
+    }
+
     @Test func limitsTakePriorityOverLegacyWindows() throws {
         let response = UsageResponse(
             fiveHour: RawWindow(utilization: 99, resetsAt: nil),
