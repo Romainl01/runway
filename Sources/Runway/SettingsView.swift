@@ -41,9 +41,19 @@ struct SettingsView: View {
                         .onChange(of: launchAtLogin) { _, newValue in
                             if !LaunchAtLogin.set(newValue) { launchAtLogin = LaunchAtLogin.isEnabled }
                         }
-                    Button("Check for Updates", action: updater.checkForUpdates)
-                        .buttonStyle(SmallButtonStyle(fill: true))
-                        .disabled(!updater.canCheckForUpdates)
+                    Button(action: updater.checkForUpdates) {
+                        HStack(spacing: 6) {
+                            if updater.isChecking {
+                                ProgressView().controlSize(.mini)
+                                Text("Checking for Updates")
+                            } else {
+                                Text("Check for Updates")
+                            }
+                        }
+                    }
+                    .buttonStyle(SmallButtonStyle(fill: true))
+                    .disabled(!updater.canCheckForUpdates)
+                    .allowsHitTesting(!updater.isChecking)
                 }
             }
             .toggleStyle(MonoToggleStyle())

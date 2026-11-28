@@ -106,6 +106,7 @@ RUNWAY_FIXTURE=Tests/Fixtures/usage-sample.json RUNWAY_NOW=2026-11-26T13:47:00Z 
 - `RUNWAY_THEME=system|light|dark|glass`: starting theme.
 - `RUNWAY_SCENARIO=<id>`: shows a scenario at launch (`calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`).
 - `RUNWAY_SCENARIO=mem-<id>`: same for the Memory tab (`mem-medium`, `mem-calm`, `mem-critical`, `mem-hover`, `mem-confirm`, `mem-stopping`, `mem-stopped`, `mem-busy`, `mem-loading`, `mem-overflow`).
+- `RUNWAY_SCENARIO=checkingUpdates`: holds Check for Updates in its loading state (with `RUNWAY_SCREEN=settings`).
 - `RUNWAY_TAB=plan|memory`: opens on that tab.
 - `RUNWAY_LIVE_MEMORY=1` (with a fixture): this Mac's real processes in the Memory tab, with a Stop that never signals anything.
 - `RUNWAY_SCREEN=settings`: opens on the settings screen.

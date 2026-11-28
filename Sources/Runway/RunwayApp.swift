@@ -7,7 +7,9 @@ struct RunwayApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra {
+        // The preview window has no menu bar item: next to the installed Runway, its fixture numbers
+        // passed for the real ones.
+        MenuBarExtra(isInserted: .constant(!appDelegate.isPreview)) {
             PopoverView(store: appDelegate.store, ram: appDelegate.ram)
                 .environment(appDelegate.updater)
         } label: {
@@ -23,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let ram: RAMStore
     let updater: Updater
     private let sink = UserNotificationSink()
-    private let isPreview = CommandLine.arguments.contains("--preview-window")
+    let isPreview = CommandLine.arguments.contains("--preview-window")
     private let isFixture: Bool
     private var previewWindow: NSWindow?
 
@@ -109,12 +111,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // QA: RUNWAY_SCENARIO=<id> (calm, warning, critical, creditsCap, overflow, personal, loading,
         // offline, expired, claudeCodeMissing) shows a cheatcode scenario at launch; mem-<id> (mem-calm,
         // mem-medium, mem-critical, mem-hover, mem-confirm, mem-stopping, mem-stopped, mem-busy,
-        // mem-loading, mem-overflow) does the same for the Memory tab.
+        // mem-loading, mem-overflow) does the same for the Memory tab; checkingUpdates holds the
+        // settings button in its loading state.
         if let id = ProcessInfo.processInfo.environment["RUNWAY_SCENARIO"] {
             if let scenario = Scenario(rawValue: id) {
                 scenario.apply(to: store)
             } else if let scenario = MemoryScenario(launchID: id) {
                 scenario.apply(to: ram)
+            } else if id == "checkingUpdates" {
+                updater.simulateChecking()
             }
         }
 
