@@ -817,6 +817,22 @@
         }
       }
     },
+    "Glass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verre"
+          }
+        }
+      }
+    },
     "Icon": {
       "localizations": {
         "en": {
@@ -877,22 +893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clair"
-          }
-        }
-      }
-    },
-    "Liquid glass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liquid glass"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liquid glass"
           }
         }
       }

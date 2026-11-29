@@ -121,7 +121,8 @@ RUNWAY_FIXTURE=Tests/Fixtures/usage-sample.json RUNWAY_NOW=2026-11-26T13:47:00Z 
 | `--preview-window` | Shows the popover in a regular window. |
 | `RUNWAY_FIXTURE=<json>` | Serves a JSON file instead of the keychain and the API. |
 | `RUNWAY_NOW=<ISO 8601>` | Shifts the clock so the fixture's reset times stay in the future. |
-| `RUNWAY_THEME=system\|light\|dark\|glass` | Starting theme. |
+| `RUNWAY_THEME=system\|light\|dark\|glass` | Theme for this run, over the one picked in Settings (not saved). |
+| `RUNWAY_CHEATCODES=1` | Right-click menu on the popover header (on by default with a fixture or the preview window). |
 | `RUNWAY_SCENARIO=<id>` | Plan states: `calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`. |
 | `RUNWAY_SCENARIO=mem-<id>` | Memory states: `medium`, `calm`, `critical`, `hover`, `confirm`, `stopping`, `stopped`, `busy`, `loading`, `overflow`. |
 | `RUNWAY_TAB=plan\|memory` | Opens on that tab. |
@@ -131,7 +132,7 @@ RUNWAY_FIXTURE=Tests/Fixtures/usage-sample.json RUNWAY_NOW=2026-11-26T13:47:00Z 
 | `RUNWAY_DUMP_MENUBAR=<dir>` | Exports sample menu bar labels as PNG. |
 | `RUNWAY_DEBUG=1` | Logs HTTP statuses to stderr, never the token. |
 
-Append `-AppleLanguages '(fr)'` for the French UI. Right-clicking the popover header offers the same themes and scenarios at runtime; a scenario is drawn over the live data and the refresh button leaves it.
+Append `-AppleLanguages '(fr)'` for the French UI. In QA runs, right-clicking the popover header offers the same scenarios at runtime; a scenario is drawn over the live data and the refresh button leaves it. The theme (System, Light, Dark, Glass) is in Settings.
 
 </details>
 

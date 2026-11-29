@@ -47,7 +47,7 @@ struct PopoverView: View {
         }
         .transition(.opacity)
         .frame(width: Theme.popoverWidth)
-        .modifier(PopoverSurface(glass: Cheatcodes.shared.theme == .glass))
+        .modifier(PopoverSurface(glass: Theme.isGlass))
         .onAppear { isOpen = true; syncVisibility(); store.refresh(.popoverOpened) }
         .onDisappear { isOpen = false; syncVisibility() }
         .onChange(of: tabRaw) { syncVisibility() }
@@ -160,15 +160,14 @@ struct UsageView: View {
 
     // MARK: Header
 
-    /// Right-click opens the cheatcodes (theme, scenarios).
+    /// QA runs: right-click opens the cheatcodes (scenarios).
     private func header(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             titleRow
             TabSwitcher(selection: $tab)
             if tab == .plan { accountLines(now: now) }
         }
-        .contentShape(.rect)
-        .contextMenu { CheatcodeMenu(store: store, ram: ram) }
+        .cheatcodeMenu(store: store, ram: ram)
     }
 
     private var titleRow: some View {

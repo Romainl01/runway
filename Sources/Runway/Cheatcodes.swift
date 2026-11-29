@@ -3,45 +3,32 @@ import Observation
 import RunwayCore
 import SwiftUI
 
-/// Cheatcodes: right-click on the popover header. Theme and test scenarios, never shipped as a setting.
-enum AppTheme: String, CaseIterable, Identifiable {
-    case system, light, dark, glass
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .system: tr("System")
-        case .light: tr("Light")
-        case .dark: tr("Dark")
-        case .glass: tr("Liquid glass")
-        }
-    }
-
-    /// QA: RUNWAY_THEME=system|light|dark|glass.
-    static func fromEnvironment(_ env: [String: String] = ProcessInfo.processInfo.environment) -> AppTheme {
-        AppTheme(rawValue: env["RUNWAY_THEME"] ?? "") ?? .system
-    }
-}
-
+/// Cheatcodes: right-click on the popover header. Test scenarios for QA runs, never in a user's Runway.
 @MainActor
 @Observable
 final class Cheatcodes {
     static let shared = Cheatcodes()
 
-    var theme: AppTheme = .fromEnvironment() {
-        didSet { applyAppearance() }
-    }
+    /// A fixture run, the preview window, or RUNWAY_CHEATCODES=1 (scenarios over the live data).
+    static let isEnabled: Bool = {
+        let env = ProcessInfo.processInfo.environment
+        return env["RUNWAY_FIXTURE"] != nil || env["RUNWAY_CHEATCODES"] != nil
+            || CommandLine.arguments.contains("--preview-window")
+    }()
 
     /// Memory scenarios only: a row shown hovered (Stop visible) or with its confirmation open.
     var memoryHoverID: String?
     var memoryConfirmID: String?
+}
 
-    /// Glass follows the system appearance, like the real macOS material.
-    func applyAppearance() {
-        NSApp.appearance = switch theme {
-        case .light: NSAppearance(named: .aqua)
-        case .dark: NSAppearance(named: .darkAqua)
-        case .system, .glass: nil
+extension View {
+    /// The cheatcode menu on right-click, in QA runs only: elsewhere the view is left untouched.
+    @ViewBuilder
+    func cheatcodeMenu(store: UsageStore, ram: RAMStore) -> some View {
+        if Cheatcodes.isEnabled {
+            contentShape(.rect).contextMenu { CheatcodeMenu(store: store, ram: ram) }
+        } else {
+            self
         }
     }
 }
@@ -229,19 +216,9 @@ enum MemoryScenario: String, CaseIterable, Identifiable {
 struct CheatcodeMenu: View {
     let store: UsageStore
     let ram: RAMStore
-    @Bindable private var cheats = Cheatcodes.shared
-
-    init(store: UsageStore, ram: RAMStore) {
-        self.store = store
-        self.ram = ram
-    }
+    private let cheats = Cheatcodes.shared
 
     var body: some View {
-        Picker("Theme", selection: $cheats.theme) {
-            ForEach(AppTheme.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.inline)
-        Divider()
         Section("Data") {
             ForEach(Scenario.data) { scenario in
                 Button(scenario.label) { scenario.apply(to: store) }

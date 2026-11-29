@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import Observation
 import RunwayCore
 import ServiceManagement
 import UserNotifications
@@ -9,6 +10,56 @@ enum PrefKey {
     static let menuBarMode = "runway.menuBarMode"
     static let notifySessionReset = "runway.notifySessionReset"
     static let tab = "runway.tab"
+    static let theme = "runway.theme"
+}
+
+enum AppTheme: String, CaseIterable, Identifiable {
+    case system, light, dark, glass
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system: tr("System")
+        case .light: tr("Light")
+        case .dark: tr("Dark")
+        case .glass: tr("Glass")
+        }
+    }
+
+    /// QA: RUNWAY_THEME=system|light|dark|glass.
+    static func fromEnvironment(_ env: [String: String] = ProcessInfo.processInfo.environment) -> AppTheme? {
+        env["RUNWAY_THEME"].flatMap(AppTheme.init(rawValue:))
+    }
+}
+
+/// The theme picked in Settings. Observable rather than @AppStorage because `Theme`, which is not a view,
+/// reads it on every draw. RUNWAY_THEME wins for the run without being saved.
+@MainActor
+@Observable
+final class Appearance {
+    static let shared = Appearance()
+
+    var theme: AppTheme {
+        didSet {
+            UserDefaults.standard.set(theme.rawValue, forKey: PrefKey.theme)
+            apply()
+        }
+    }
+
+    private init() {
+        theme = AppTheme.fromEnvironment()
+            ?? UserDefaults.standard.string(forKey: PrefKey.theme).flatMap(AppTheme.init(rawValue:))
+            ?? .system
+    }
+
+    /// Glass follows the system appearance, like the real macOS material.
+    func apply() {
+        NSApp.appearance = switch theme {
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        case .system, .glass: nil
+        }
+    }
 }
 
 enum MenuBarMode: String, CaseIterable, Identifiable {

@@ -3,11 +3,11 @@ import AppKit
 import SwiftUI
 
 /// Minimal, Vercel / Linear-like: solid surfaces, 1 px borders, colour only for problems.
-/// The "Liquid glass" cheatcode swaps the neutrals for Apple's semantic colours, which stay legible
+/// The Glass theme (Settings) swaps the neutrals for Apple's semantic colours, which stay legible
 /// (and vibrant) on the system material; hex neutrals are tuned for an opaque background only.
 @MainActor
 enum Theme {
-    private static var glass: Bool { Cheatcodes.shared.theme == .glass }
+    private static var glass: Bool { Appearance.shared.theme == .glass }
 
     // In glass these are hierarchical styles (.primary, .secondary…): SwiftUI renders them vibrant on the
     // system material, like a native menu. A fixed colour (hex or NSColor) sits flat on the glass and
@@ -33,8 +33,14 @@ enum Theme {
         static let knob = dynamic(dark: 0xEDEDED, light: 0xFFFFFF)
     }
 
-    /// Switch knob when off: light on both appearances, like a native switch. Glass keeps `.primary`.
-    static var knob: AnyShapeStyle { glass ? AnyShapeStyle(.primary) : AnyShapeStyle(solid.knob) }
+    /// A selected or "on" control (threshold pill, switch track, confirming button) and what sits on it.
+    /// Opaque in every theme: a hierarchical `.primary` fill renders vibrant, so translucent, on glass,
+    /// and the label on it vanished (an "on" switch read like an "off" one).
+    static let inverted = AnyShapeStyle(solid.text)
+    static let onInverted = AnyShapeStyle(solid.background)
+
+    /// Switch knob when off: opaque and light on every theme, like a native switch.
+    static let knob = AnyShapeStyle(solid.knob)
 
     static let green = Color(nsColor: .runwayGreen)
     static let amber = Color(nsColor: .runwayAmber)
@@ -309,8 +315,8 @@ struct HoverUnderline: ViewModifier {
     }
 }
 
-/// Monochrome switch, macOS "small" size (32 × 18). Off: light knob on the track; on: the track fills with
-/// the text colour and the knob takes the background, so the knob always contrasts with what is under it.
+/// Monochrome switch, macOS "small" size (32 × 18). Off: light knob on the track; on: the track takes
+/// `inverted` and the knob `onInverted`, so the knob always contrasts with what is under it.
 struct MonoToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
@@ -322,9 +328,9 @@ struct MonoToggleStyle: ToggleStyle {
                     .foregroundStyle(Theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                    Capsule().fill(configuration.isOn ? Theme.text : Theme.track)
+                    Capsule().fill(configuration.isOn ? Theme.inverted : Theme.track)
                     Circle()
-                        .fill(configuration.isOn ? Theme.background : Theme.knob)
+                        .fill(configuration.isOn ? Theme.onInverted : Theme.knob)
                         .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
                         .padding(2)
                 }
@@ -377,19 +383,19 @@ struct SmallButtonStyle: ButtonStyle {
 
         private var foreground: AnyShapeStyle {
             if destructive { return AnyShapeStyle(Theme.red) }
-            return solid ? Theme.background : Theme.text
+            return solid ? Theme.onInverted : Theme.text
         }
 
         private var background: AnyShapeStyle {
             if destructive { return hovering ? AnyShapeStyle(Theme.red.opacity(0.12)) : Theme.clear }
-            if solid { return Theme.text }
+            if solid { return Theme.inverted }
             if fill { return hovering ? Theme.track : Theme.surface }
             return hovering ? Theme.surface : Theme.clear
         }
 
         private var stroke: AnyShapeStyle {
             if destructive { return AnyShapeStyle(Theme.red.opacity(0.6)) }
-            return solid ? Theme.text : Theme.border
+            return solid ? Theme.inverted : Theme.border
         }
     }
 }

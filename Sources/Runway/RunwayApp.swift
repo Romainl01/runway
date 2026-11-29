@@ -104,8 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
-        // QA: RUNWAY_THEME=system|light|dark|glass sets the starting theme.
-        Cheatcodes.shared.applyAppearance()
+        // The theme from Settings; QA: RUNWAY_THEME=system|light|dark|glass overrides it.
+        Appearance.shared.apply()
         if !isFixture && !isPreview { sink.requestAuthorization() }
         store.start()
         ram.start()

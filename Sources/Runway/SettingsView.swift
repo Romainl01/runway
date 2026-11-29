@@ -6,7 +6,8 @@ struct SettingsView: View {
 
     @AppStorage(PrefKey.sessionThresholds) private var sessionCSV = Preferences.defaultThresholds
     @AppStorage(PrefKey.weeklyThresholds) private var weeklyCSV = Preferences.defaultThresholds
-    @AppStorage(PrefKey.menuBarMode) private var menuBarMode = MenuBarMode.session.rawValue
+    @AppStorage(PrefKey.menuBarMode) private var menuBarMode = MenuBarMode.session
+    @Bindable private var appearance = Appearance.shared
     @AppStorage(PrefKey.notifySessionReset) private var notifySessionReset = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @Environment(Updater.self) private var updater
@@ -34,7 +35,10 @@ struct SettingsView: View {
                     Toggle("Notify when the session resets", isOn: $notifySessionReset)
                 }
                 section(Text("Menu bar")) {
-                    SegmentedControl(selection: $menuBarMode)
+                    SegmentedControl(options: MenuBarMode.allCases, selection: $menuBarMode, label: \.label)
+                }
+                section(Text("Theme")) {
+                    SegmentedControl(options: AppTheme.allCases, selection: $appearance.theme, label: \.label)
                 }
                 section(Text(verbatim: ["Runway", Updater.version].compactMap { $0 }.joined(separator: " "))) {
                     Toggle("Open at login", isOn: $launchAtLogin)
@@ -94,11 +98,11 @@ struct ThresholdRow: View {
                     } label: {
                         Text(verbatim: "\(t)%")
                             .font(Theme.mono(11, weight: .medium))
-                            .foregroundStyle(isOn ? Theme.background : Theme.secondary)
+                            .foregroundStyle(isOn ? Theme.onInverted : Theme.secondary)
                             .frame(width: 40, height: 22)
-                            .background(isOn ? Theme.text : Theme.clear, in: .rect(cornerRadius: Theme.pillRadius))
+                            .background(isOn ? Theme.inverted : Theme.clear, in: .rect(cornerRadius: Theme.pillRadius))
                             .overlay(RoundedRectangle(cornerRadius: Theme.pillRadius)
-                                .strokeBorder(isOn ? Theme.text : Theme.border, lineWidth: 1))
+                                .strokeBorder(isOn ? Theme.inverted : Theme.border, lineWidth: 1))
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -110,18 +114,20 @@ struct ThresholdRow: View {
     }
 }
 
-/// Bordered segmented control for the menu bar display mode.
-struct SegmentedControl: View {
-    @Binding var selection: String
+/// Bordered segmented control spanning its section: menu bar display mode, theme.
+struct SegmentedControl<Option: Hashable>: View {
+    var options: [Option]
+    @Binding var selection: Option
+    var label: (Option) -> String
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(MenuBarMode.allCases) { mode in
-                let isOn = selection == mode.rawValue
+            ForEach(options, id: \.self) { option in
+                let isOn = selection == option
                 Button {
-                    withAnimation(Theme.transition) { selection = mode.rawValue }
+                    withAnimation(Theme.transition) { selection = option }
                 } label: {
-                    Text(mode.label)
+                    Text(label(option))
                         .font(.system(size: 12, weight: isOn ? .medium : .regular))
                         .foregroundStyle(isOn ? Theme.text : Theme.secondary)
                         .frame(maxWidth: .infinity, minHeight: Theme.fieldHeight - 4)
