@@ -60,6 +60,7 @@ APPLESCRIPT
 sync
 sleep 2
 [[ -f "$MOUNT/.DS_Store" ]] || { echo "make-dmg.sh: Finder did not save the layout." >&2; exit 1; }
+rm -rf "$MOUNT/.fseventsd"
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
 
