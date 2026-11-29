@@ -46,14 +46,34 @@ enum FixtureMemory {
     }
 }
 
-struct FixtureMemoryScanner: MemoryScanning {
-    func scan(now: Date) async -> MemorySnapshot { FixtureMemory.snapshot(now: now) }
+/// What the fixture has "stopped" this run. Without it the next scan brings the row back and the RAM
+/// never drops, which a demo recording cannot show.
+actor FixtureStops {
+    static let shared = FixtureStops()
+    private(set) var targets: Set<MemoryTarget> = []
+
+    func add(_ target: MemoryTarget) { targets.insert(target) }
 }
 
-/// Pretends to stop: waits 2 s, then reports the target gone.
+struct FixtureMemoryScanner: MemoryScanning {
+    func scan(now: Date) async -> MemorySnapshot {
+        var snap = FixtureMemory.snapshot(now: now)
+        let stopped = await FixtureStops.shared.targets
+        let freed = snap.groups.flatMap(\.items).filter { $0.target.map(stopped.contains) ?? false }.reduce(0) { $0 + $1.bytes }
+        snap.groups = snap.groups
+            .map { group in var g = group; g.items.removeAll { $0.target.map(stopped.contains) ?? false }; return g }
+            .filter { !$0.items.isEmpty }
+        snap.usedBytes -= min(freed, snap.usedBytes)
+        return snap
+    }
+}
+
+/// Pretends to stop: waits 2 s, then reports the target gone. A fixture scan leaves it out from then on;
+/// a live scan (`RUNWAY_LIVE_MEMORY`) does not read `FixtureStops`, so the real process comes back.
 struct NoopMemoryStopper: MemoryStopping {
     func stop(_ target: MemoryTarget) async -> StopOutcome {
         try? await Task.sleep(for: .seconds(2))
+        await FixtureStops.shared.add(target)
         return .stopped
     }
 
