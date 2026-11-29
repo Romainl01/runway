@@ -51,6 +51,8 @@ spctl --assess --type open --context context:primary-signature --verbose build/R
 SIGNATURE="$("$ROOT/.build/artifacts/sparkle/Sparkle/bin/sign_update" --account runway build/Runway.zip)"
 [[ "$SIGNATURE" == *edSignature=* ]] || fail "sign_update gave no signature."
 
+# No release notes on purpose: without them Sparkle shows its compact alert. A releaseNotesLink to
+# the GitHub release loaded GitHub's mobile page into the dialog.
 cat > build/appcast.xml <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -62,7 +64,6 @@ cat > build/appcast.xml <<XML
       <sparkle:version>${BUILD_NUMBER}</sparkle:version>
       <sparkle:shortVersionString>${VERSION}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://github.com/${REPO}/releases/tag/v${VERSION}</sparkle:releaseNotesLink>
       <enclosure url="https://github.com/${REPO}/releases/download/v${VERSION}/Runway.zip" type="application/octet-stream" ${SIGNATURE} />
     </item>
   </channel>
