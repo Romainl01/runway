@@ -34,10 +34,11 @@ enum Theme {
     }
 
     /// A selected or "on" control (threshold pill, switch track, confirming button) and what sits on it.
-    /// Opaque in every theme: a hierarchical `.primary` fill renders vibrant, so translucent, on glass,
-    /// and the label on it vanished (an "on" switch read like an "off" one).
-    static let inverted = AnyShapeStyle(solid.text)
-    static let onInverted = AnyShapeStyle(solid.background)
+    /// Never a hierarchical style: `.primary` as a fill renders vibrant, so translucent, on glass, and the
+    /// label on it vanished. Solid themes invert the neutrals; glass takes the Mac's accent colour, the way
+    /// Control Center shows an "on" tile (opaque white pills looked pasted onto the material).
+    static var inverted: AnyShapeStyle { glass ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(solid.text) }
+    static var onInverted: AnyShapeStyle { glass ? AnyShapeStyle(Color.white) : AnyShapeStyle(solid.background) }
 
     /// Switch knob when off: opaque and light on every theme, like a native switch.
     static let knob = AnyShapeStyle(solid.knob)
@@ -317,8 +318,28 @@ struct HoverUnderline: ViewModifier {
 
 /// Monochrome switch, macOS "small" size (32 × 18). Off: light knob on the track; on: the track takes
 /// `inverted` and the knob `onInverted`, so the knob always contrasts with what is under it.
+/// Glass: Apple's own switch (accent track, glass knob), at the same size.
 struct MonoToggleStyle: ToggleStyle {
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
+        if Theme.isGlass {
+            // Laid out by hand: the native switch hugs its label instead of the row's trailing edge.
+            HStack(alignment: .center, spacing: 10) {
+                configuration.label
+                    .font(Theme.rowFont)
+                    .foregroundStyle(Theme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+            }
+        } else {
+            monochrome(configuration)
+        }
+    }
+
+    private func monochrome(_ configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
         } label: {
