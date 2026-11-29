@@ -30,18 +30,21 @@ enum Theme {
         static let secondary = dynamic(dark: 0xA1A1A1, light: 0x666666)
         static let tertiary = dynamic(dark: 0x8A8A8A, light: 0x767676)
         static let track = dynamic(dark: 0x262626, light: 0xEAEAEA)
-        static let knob = dynamic(dark: 0xEDEDED, light: 0xFFFFFF)
+        static let switchOn = dynamic(dark: 0x707070, light: 0x171717)
     }
 
-    /// A selected or "on" control (threshold pill, switch track, confirming button) and what sits on it.
-    /// Never a hierarchical style: `.primary` as a fill renders vibrant, so translucent, on glass, and the
-    /// label on it vanished. Solid themes invert the neutrals; glass takes the Mac's accent colour, the way
-    /// Control Center shows an "on" tile (opaque white pills looked pasted onto the material).
-    static var inverted: AnyShapeStyle { glass ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(solid.text) }
-    static var onInverted: AnyShapeStyle { glass ? AnyShapeStyle(Color.white) : AnyShapeStyle(solid.background) }
+    /// A selected control (threshold pill, confirming button) and its label. Solid themes invert the
+    /// neutrals. Glass uses the selected-segment look, a lighter vibrant fill under vibrant text: `.primary`
+    /// as a fill turned translucent under a fixed-colour label (unreadable), opaque white looked pasted
+    /// onto the material, and the accent colour was rejected.
+    static var inverted: AnyShapeStyle { glass ? AnyShapeStyle(.quaternary) : AnyShapeStyle(solid.text) }
+    static var onInverted: AnyShapeStyle { glass ? AnyShapeStyle(.primary) : AnyShapeStyle(solid.background) }
+    /// Outline of a selected pill: the fill's own edge in solid themes, the usual separator on glass.
+    static var invertedBorder: AnyShapeStyle { glass ? AnyShapeStyle(.separator) : AnyShapeStyle(solid.text) }
 
-    /// Switch knob when off: opaque and light on every theme, like a native switch.
-    static let knob = AnyShapeStyle(solid.knob)
+    /// Track of an "on" switch (Apple's switch, tinted): neutral, never the accent colour. Dark stays mid-grey
+    /// so the switch's white knob keeps its contrast; light is the text colour.
+    static let switchTint = solid.switchOn
 
     static let green = Color(nsColor: .runwayGreen)
     static let amber = Color(nsColor: .runwayAmber)
@@ -316,52 +319,25 @@ struct HoverUnderline: ViewModifier {
     }
 }
 
-/// Monochrome switch, macOS "small" size (32 × 18). Off: light knob on the track; on: the track takes
-/// `inverted` and the knob `onInverted`, so the knob always contrasts with what is under it.
-/// Glass: Apple's own switch (accent track, glass knob), at the same size.
+/// Apple's switch at "small" size, label on the left, switch on the row's trailing edge (laid out by hand:
+/// the native one hugs its label). Tinted with a neutral, never the accent colour.
 struct MonoToggleStyle: ToggleStyle {
-    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if Theme.isGlass {
-            // Laid out by hand: the native switch hugs its label instead of the row's trailing edge.
-            HStack(alignment: .center, spacing: 10) {
-                configuration.label
-                    .font(Theme.rowFont)
-                    .foregroundStyle(Theme.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Toggle(isOn: configuration.$isOn) { configuration.label }
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-            }
-        } else {
-            monochrome(configuration)
+        HStack(alignment: .center, spacing: 10) {
+            configuration.label
+                .font(Theme.rowFont)
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The whole row toggles, as before; VoiceOver reads the switch, which carries the label.
+                .contentShape(.rect)
+                .onTapGesture { configuration.isOn.toggle() }
+                .accessibilityHidden(true)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(Theme.switchTint)
         }
-    }
-
-    private func monochrome(_ configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            HStack(alignment: .center, spacing: 10) {
-                configuration.label
-                    .font(Theme.rowFont)
-                    .foregroundStyle(Theme.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                    Capsule().fill(configuration.isOn ? Theme.inverted : Theme.track)
-                    Circle()
-                        .fill(configuration.isOn ? Theme.onInverted : Theme.knob)
-                        .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
-                        .padding(2)
-                }
-                .frame(width: 32, height: 18)
-                .animation(Theme.transition, value: configuration.isOn)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? tr("On") : tr("Off"))
     }
 }
 
@@ -416,7 +392,7 @@ struct SmallButtonStyle: ButtonStyle {
 
         private var stroke: AnyShapeStyle {
             if destructive { return AnyShapeStyle(Theme.red.opacity(0.6)) }
-            return solid ? Theme.inverted : Theme.border
+            return solid ? Theme.invertedBorder : Theme.border
         }
     }
 }

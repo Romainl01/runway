@@ -74,7 +74,7 @@ struct SettingsView: View {
     }
 }
 
-/// "Session   [50%] [80%] [95%]" — bordered pills, active = inverted.
+/// "Session   [50%] [80%] [95%]" — bordered pills, active = `Theme.inverted`.
 struct ThresholdRow: View {
     var title: String
     @Binding var csv: String
@@ -102,7 +102,7 @@ struct ThresholdRow: View {
                             .frame(width: 40, height: 22)
                             .background(isOn ? Theme.inverted : Theme.clear, in: .rect(cornerRadius: Theme.pillRadius))
                             .overlay(RoundedRectangle(cornerRadius: Theme.pillRadius)
-                                .strokeBorder(isOn ? Theme.inverted : Theme.border, lineWidth: 1))
+                                .strokeBorder(isOn ? Theme.invertedBorder : Theme.border, lineWidth: 1))
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
