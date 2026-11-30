@@ -11,6 +11,7 @@ enum PrefKey {
     static let notifySessionReset = "runway.notifySessionReset"
     static let tab = "runway.tab"
     static let theme = "runway.theme"
+    static let askedNotificationAuthorization = "runway.askedNotificationAuthorization"
 }
 
 enum AppTheme: String, CaseIterable, Identifiable {
@@ -132,9 +133,14 @@ final class UserNotificationSink: NSObject, NotificationSink, UNUserNotification
         Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
     }
 
+    /// Asks once, ever. macOS shows its prompt on every request until the user answers it, and an
+    /// ignored banner leaves the answer open: asking at launch re-prompted after each update.
     func requestAuthorization() {
-        center?.delegate = self
-        center?.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        guard let center else { return }
+        center.delegate = self
+        guard !UserDefaults.standard.bool(forKey: PrefKey.askedNotificationAuthorization) else { return }
+        UserDefaults.standard.set(true, forKey: PrefKey.askedNotificationAuthorization)
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     /// A threshold is often crossed by the poll that opening the panel triggers, while Runway is the
