@@ -235,10 +235,30 @@ struct UsageView: View {
             return [reason.message, ago].compactMap { $0 }.joined(separator: " · ")
         case .expired: return ago.map { tr("Last updated \($0)") } ?? tr("Connection expired")
         case .claudeCodeMissing: return tr("Claude Code not detected")
+        case .notSignedIn: return tr("Not signed in to Claude.ai")
         }
     }
 
     // MARK: Alerts
+
+    /// A sentence, then the command to type in a bordered mono box.
+    private func commandAlert(_ message: LocalizedStringKey, command: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: command)
+                .font(Theme.mono(12))
+                .foregroundStyle(Theme.text)
+                .textSelection(.enabled)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.surface, in: .rect(cornerRadius: Theme.controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.border, lineWidth: 1))
+        }
+    }
 
     @ViewBuilder
     private var alert: some View {
@@ -252,20 +272,18 @@ struct UsageView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .claudeCodeMissing:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Claude Code isn’t installed on this Mac. Install it, then sign in:")
+            commandAlert("Claude Code isn’t installed on this Mac. Install it, then sign in:", command: "claude")
+        case .notSignedIn:
+            commandAlert("Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:",
+                         command: "/login")
+        case .offline(.keychainLocked):
+            // Logging back in is what unlocks the login keychain (and offers to update it after a password change).
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(Theme.amber).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                Text("Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own.")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: "claude")
-                    .font(Theme.mono(12))
-                    .foregroundStyle(Theme.text)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.surface, in: .rect(cornerRadius: Theme.controlRadius))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.border, lineWidth: 1))
             }
         case .offline where store.snapshot == nil:
             // Nothing cached yet: the body would be empty, so say what happens instead.

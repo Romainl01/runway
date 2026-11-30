@@ -136,8 +136,12 @@ func iso(_ s: String) -> Date { ISODate.parse(s)! }
     }
 
     @Test func malformedPayloadThrows() {
-        #expect(throws: CredentialsError.malformed) { try ClaudeCredentials.parse(Data("{}".utf8)) }
         #expect(throws: CredentialsError.malformed) { try ClaudeCredentials.parse(Data("nope".utf8)) }
+        // Valid JSON without a Claude.ai login (API key user with MCP logins only): sign in, not "unreadable".
+        #expect(throws: CredentialsError.notSignedIn) { try ClaudeCredentials.parse(Data("{}".utf8)) }
+        #expect(throws: CredentialsError.notSignedIn) {
+            try ClaudeCredentials.parse(Data(#"{"mcpOAuth": {"server": {"accessToken": "x"}}}"#.utf8))
+        }
     }
 
     @Test func planNames() {

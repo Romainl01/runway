@@ -36,7 +36,7 @@ extension View {
 /// Test scenarios: each one covers a state the craft bar asks to see before calling a screen done.
 enum Scenario: String, CaseIterable, Identifiable {
     case calm, warning, critical, creditsCap, overflow, personal
-    case loading, offline, expired, claudeCodeMissing
+    case loading, offline, expired, claudeCodeMissing, notSignedIn, keychainLocked
 
     var id: String { rawValue }
 
@@ -52,11 +52,13 @@ enum Scenario: String, CaseIterable, Identifiable {
         case .offline: tr("Offline")
         case .expired: tr("Connection expired")
         case .claudeCodeMissing: tr("Claude Code missing")
+        case .notSignedIn: tr("Not signed in to Claude.ai")
+        case .keychainLocked: tr("Keychain locked")
         }
     }
 
     /// Connection states, as opposed to data scenarios.
-    var isState: Bool { [.loading, .offline, .expired, .claudeCodeMissing].contains(self) }
+    var isState: Bool { [.loading, .offline, .expired, .claudeCodeMissing, .notSignedIn, .keychainLocked].contains(self) }
     static var data: [Scenario] { allCases.filter { !$0.isState } }
     static var states: [Scenario] { allCases.filter(\.isState) }
 
@@ -109,6 +111,10 @@ enum Scenario: String, CaseIterable, Identifiable {
             show(.expired, snapshot(session: 18, weekly: 73, fetchedAt: now.addingTimeInterval(-3 * 3600)))
         case .claudeCodeMissing:
             store.simulate(Presentation(state: .claudeCodeMissing))
+        case .notSignedIn:
+            store.simulate(Presentation(state: .notSignedIn))
+        case .keychainLocked:
+            show(.offline(.keychainLocked), snapshot(session: 18, weekly: 73, fetchedAt: now.addingTimeInterval(-40 * 60)))
         }
     }
 }

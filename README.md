@@ -83,6 +83,9 @@ Claude Code keeps its OAuth token in your login keychain. Runway reads it with `
 |---|---|
 | **Claude Code not detected** | Install Claude Code and run `claude` once to log in. |
 | **Claude Code connection expired** | Open Claude Code. Runway picks up the new token by itself. |
+| **Not signed in to Claude.ai** | Claude Code is set up with an API key, not a Claude.ai account. Run `claude`, type `/login` and pick your Claude.ai (Pro or Max) account. |
+| **Keychain locked** | Log out of your Mac and back in: macOS unlocks the keychain at login, and offers to update it if your Mac password changed. |
+| **Keychain inaccessible (128)** | macOS refused Runway access to Claude Code's login. Run `claude` and `/login` to save it again. For another number, [open an issue](https://github.com/Romainl01/runway/issues) with it. |
 | **Call limit reached · back at 16:21** | Anthropic is rate-limiting usage reads for your account. Runway waits until that time; retrying earlier would only extend the limit. |
 | **The numbers look stale** | Click ↻ in the popover. If the last call was under a minute ago, the refresh is queued, not dropped. |
 
@@ -123,7 +126,7 @@ RUNWAY_FIXTURE=Tests/Fixtures/usage-sample.json RUNWAY_NOW=2026-11-26T13:47:00Z 
 | `RUNWAY_NOW=<ISO 8601>` | Shifts the clock so the fixture's reset times stay in the future. |
 | `RUNWAY_THEME=system\|light\|dark\|glass` | Theme for this run, over the one picked in Settings (not saved). |
 | `RUNWAY_CHEATCODES=1` | Right-click menu on the popover header (on by default with a fixture or the preview window). |
-| `RUNWAY_SCENARIO=<id>` | Plan states: `calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`. |
+| `RUNWAY_SCENARIO=<id>` | Plan states: `calm`, `warning`, `critical`, `creditsCap`, `overflow`, `personal`, `loading`, `offline`, `expired`, `claudeCodeMissing`, `notSignedIn`, `keychainLocked`. |
 | `RUNWAY_SCENARIO=mem-<id>` | Memory states: `medium`, `calm`, `critical`, `hover`, `confirm`, `stopping`, `stopped`, `busy`, `loading`, `overflow`. |
 | `RUNWAY_TAB=plan\|memory` | Opens on that tab. |
 | `RUNWAY_SCREEN=settings` | Opens on the settings screen. |

@@ -9,6 +9,8 @@ public enum ConnectionState: Equatable, Sendable {
     /// Could not refresh: last values are shown with their age.
     case offline(OfflineReason)
     case claudeCodeMissing
+    /// Claude Code is there but not signed in with a Claude.ai account: only `/login` fixes it.
+    case notSignedIn
 
     public var isOffline: Bool {
         if case .offline = self { true } else { false }
@@ -22,8 +24,11 @@ public enum OfflineReason: Equatable, Sendable {
     case http(status: Int)
     case network
     case decoding
-    /// The keychain item exists but could not be read (locked keychain, `security` failure…).
-    case keychain
+    /// The keychain is locked: logging back in to the Mac unlocks it.
+    case keychainLocked
+    /// The keychain item could not be read for another reason. `status` is `security`'s exit code (nil:
+    /// unreadable content), shown so a screenshot is enough to diagnose.
+    case keychain(status: Int?)
 
     public var message: String {
         switch self {
@@ -32,7 +37,9 @@ public enum OfflineReason: Equatable, Sendable {
         case .http(let status): tr("Error \(status)")
         case .network: tr("Offline")
         case .decoding: tr("Unreadable response")
-        case .keychain: tr("Keychain inaccessible")
+        case .keychainLocked: tr("Keychain locked")
+        case .keychain(let status?): tr("Keychain inaccessible (\(status))")
+        case .keychain(nil): tr("Keychain inaccessible")
         }
     }
 
@@ -202,8 +209,17 @@ public final class UsageStore {
         } catch CredentialsError.notFound {
             live.state = .claudeCodeMissing
             return PollSchedule.idleInterval
+        } catch CredentialsError.notSignedIn {
+            live.state = .notSignedIn
+            return PollSchedule.idleInterval
+        } catch let error as CredentialsError where error.isLockedKeychain {
+            live.state = .offline(.keychainLocked)
+            return PollSchedule.idleInterval
+        } catch CredentialsError.unreadable(let status) {
+            live.state = .offline(.keychain(status: Int(status)))
+            return PollSchedule.idleInterval
         } catch {
-            live.state = .offline(.keychain)
+            live.state = .offline(.keychain(status: nil))
             return PollSchedule.idleInterval
         }
         let loadedAccount = await accounts.loadAccount(subscriptionType: creds.subscriptionType)

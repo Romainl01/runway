@@ -19,7 +19,7 @@ struct MenuBarLabel: View {
         let now = store.now()
         let session = store.snapshot?.sessionPercent(at: now)
         let weekly = store.snapshot?.weeklyPercent(at: now)
-        let unavailable = store.state == .expired || store.state == .claudeCodeMissing || store.snapshot == nil
+        let unavailable = [.expired, .claudeCodeMissing, .notSignedIn].contains(store.state) || store.snapshot == nil
         let gaugeValue = mode == .weekly ? weekly : session
         let worst: Double = switch mode {
         case .session: session ?? 0

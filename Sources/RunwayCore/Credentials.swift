@@ -30,10 +30,14 @@ public struct ClaudeCredentials: Sendable, Equatable, CustomStringConvertible, C
 
     /// Parses the JSON stored by Claude Code in the "Claude Code-credentials" keychain item.
     public static func parse(_ data: Data) throws -> ClaudeCredentials {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let oauth = root["claudeAiOauth"] as? [String: Any],
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CredentialsError.malformed
+        }
+        // The item also holds MCP servers' logins (`mcpOAuth`): with an API key and no Claude.ai login, it
+        // exists without `claudeAiOauth`.
+        guard let oauth = root["claudeAiOauth"] as? [String: Any],
               let token = oauth["accessToken"] as? String, !token.isEmpty
-        else { throw CredentialsError.malformed }
+        else { throw CredentialsError.notSignedIn }
 
         var expiresAt: Date?
         if let ms = oauth["expiresAt"] as? Double {
@@ -69,8 +73,16 @@ public enum PlanName {
 public enum CredentialsError: Error, Equatable {
     /// No "Claude Code-credentials" item: Claude Code is not installed or never logged in.
     case notFound
+    /// The item exists but holds no Claude.ai login (Claude Code used with an API key).
+    case notSignedIn
     case unreadable(status: Int32)
     case malformed
+
+    /// `security` exit codes of a locked keychain: errSecInteractionNotAllowed (36), errSecAuthFailed (51),
+    /// or our 10 s timeout (SIGTERM, 15).
+    public var isLockedKeychain: Bool {
+        if case .unreadable(let status) = self { [36, 51, 15].contains(status) } else { false }
+    }
 }
 
 public protocol CredentialsProvider: Sendable {

@@ -132,8 +132,21 @@ let validCreds = ClaudeCredentials(accessToken: "tok", expiresAt: iso("2026-11-2
         store.start()
         try? await Task.sleep(for: .milliseconds(50))
         store.stop()
-        #expect(store.state == .offline(.keychain))
+        #expect(store.state == .offline(.keychainLocked))
         #expect(store.snapshot != nil) // the last values stay
+    }
+
+    @Test func otherKeychainFailureKeepsItsCode() async {
+        let (store, _) = makeStore([.success(response(session: 1))], creds: .failure(.unreadable(status: 128)))
+        await store.pollOnce()
+        #expect(store.state == .offline(.keychain(status: 128)))
+    }
+
+    @Test func noClaudeAiLoginAsksToSignIn() async {
+        let (store, client) = makeStore([.success(response(session: 1))], creds: .failure(.notSignedIn))
+        #expect(await store.pollOnce() == PollSchedule.idleInterval)
+        #expect(store.state == .notSignedIn)
+        #expect(await client.calls == 0)
     }
 
     @Test func offlineKeepsLastValues() async {

@@ -577,6 +577,22 @@
         }
       }
     },
+    "Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code n’est pas connecté à un compte Claude.ai. Ouvre Claude Code, lance cette commande et choisis ton compte Claude.ai :"
+          }
+        }
+      }
+    },
     "Claude Code missing": {
       "localizations": {
         "en": {
@@ -861,6 +877,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trousseau inaccessible"
+          }
+        }
+      }
+    },
+    "Keychain inaccessible (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain inaccessible (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trousseau inaccessible (%lld)"
+          }
+        }
+      }
+    },
+    "Keychain locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain locked"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trousseau verrouillé"
           }
         }
       }
@@ -1245,6 +1293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Normal · 18 %"
+          }
+        }
+      }
+    },
+    "Not signed in to Claude.ai": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to Claude.ai"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non connecté à Claude.ai"
           }
         }
       }
@@ -2061,6 +2125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta session de %@ repart de zéro."
+          }
+        }
+      }
+    },
+    "Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le trousseau de ton Mac est verrouillé. Ferme ta session macOS et rouvre-la, Runway reprendra tout seul."
           }
         }
       }

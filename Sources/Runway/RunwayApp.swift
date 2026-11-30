@@ -110,10 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.start()
         ram.start()
         // QA: RUNWAY_SCENARIO=<id> (calm, warning, critical, creditsCap, overflow, personal, loading,
-        // offline, expired, claudeCodeMissing) shows a cheatcode scenario at launch; mem-<id> (mem-calm,
-        // mem-medium, mem-critical, mem-hover, mem-confirm, mem-stopping, mem-stopped, mem-busy,
-        // mem-loading, mem-overflow) does the same for the Memory tab; checkingUpdates holds the
-        // settings button in its loading state.
+        // offline, expired, claudeCodeMissing, notSignedIn, keychainLocked) shows a cheatcode scenario at
+        // launch; mem-<id> (mem-calm, mem-medium, mem-critical, mem-hover, mem-confirm, mem-stopping,
+        // mem-stopped, mem-busy, mem-loading, mem-overflow) does the same for the Memory tab;
+        // checkingUpdates holds the settings button in its loading state.
         if let id = ProcessInfo.processInfo.environment["RUNWAY_SCENARIO"] {
             if let scenario = Scenario(rawValue: id) {
                 scenario.apply(to: store)
