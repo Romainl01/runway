@@ -241,22 +241,27 @@ struct UsageView: View {
 
     // MARK: Alerts
 
-    /// A sentence, then the command to type in a bordered mono box.
-    private func commandAlert(_ message: LocalizedStringKey, command: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(message)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: command)
-                .font(Theme.mono(12))
-                .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.surface, in: .rect(cornerRadius: Theme.controlRadius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.border, lineWidth: 1))
+    /// Every alert has the same shape: amber dot, one short sentence, then the command to type if there is one.
+    private func alertRow(_ message: LocalizedStringKey, command: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Circle().fill(Theme.amber).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(message)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let command {
+                    Text(verbatim: command)
+                        .font(Theme.mono(12))
+                        .foregroundStyle(Theme.text)
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.surface, in: .rect(cornerRadius: Theme.controlRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.border, lineWidth: 1))
+                }
+            }
         }
     }
 
@@ -264,27 +269,14 @@ struct UsageView: View {
     private var alert: some View {
         switch store.state {
         case .expired:
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Circle().fill(Theme.amber).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-                Text("Claude Code connection expired. Open Claude Code to renew it, Runway will pick up on its own.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            alertRow("Claude Code connection expired. Open Claude Code to renew it, Runway will pick up on its own.")
         case .claudeCodeMissing:
-            commandAlert("Claude Code isn’t installed on this Mac. Install it, then sign in:", command: "claude")
+            alertRow("Claude Code isn’t installed on this Mac. Install it, then sign in:", command: "claude")
         case .notSignedIn:
-            commandAlert("Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:",
-                         command: "/login")
+            alertRow("Claude Code isn’t signed in to your Claude.ai account. In Claude Code, type:", command: "/login")
         case .offline(.keychainLocked):
-            // Logging back in is what unlocks the login keychain (and offers to update it after a password change).
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Circle().fill(Theme.amber).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-                Text("Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // Logging in is what unlocks the login keychain; a restart is the step everyone knows.
+            alertRow("Your Mac’s keychain is locked. Restart your Mac to unlock it.")
         case .offline where store.snapshot == nil:
             // Nothing cached yet: the body would be empty, so say what happens instead.
             Text(store.throttledUntil.map {

@@ -577,18 +577,18 @@
         }
       }
     },
-    "Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:": {
+    "Claude Code isn’t signed in to your Claude.ai account. In Claude Code, type:": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code isn’t signed in with a Claude.ai account. Open Claude Code, run this command and pick your Claude.ai account:"
+            "value": "Claude Code isn’t signed in to your Claude.ai account. In Claude Code, type:"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code n’est pas connecté à un compte Claude.ai. Ouvre Claude Code, lance cette commande et choisis ton compte Claude.ai :"
+            "value": "Claude Code n’est pas connecté à ton compte Claude.ai. Dans Claude Code, tape :"
           }
         }
       }
@@ -2129,18 +2129,18 @@
         }
       }
     },
-    "Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own.": {
+    "Your Mac’s keychain is locked. Restart your Mac to unlock it.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Mac’s keychain is locked. Log out of your Mac and back in, Runway will pick up on its own."
+            "value": "Your Mac’s keychain is locked. Restart your Mac to unlock it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le trousseau de ton Mac est verrouillé. Ferme ta session macOS et rouvre-la, Runway reprendra tout seul."
+            "value": "Le trousseau de ton Mac est verrouillé. Redémarre ton Mac pour le déverrouiller."
           }
         }
       }
